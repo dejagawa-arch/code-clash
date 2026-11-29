@@ -88,7 +88,7 @@ const STAT_LABEL: Record<StatType, string> = {
   ATK: 'ATK',
   BLOCK_SHIELD: 'Block',
   BLOCK_BASE: 'BLOCK基礎値',
-  HEAL_BLOCK_TURNS: '回復封印T',
+  HEAL_BLOCK_TURNS: '回復封印の残りターン',
 };
 
 const COMPARE_SYMBOL: Record<CompareOp, string> = {
@@ -212,7 +212,7 @@ export const IF_CONDITION_PRESETS: readonly ConditionPreset[] = [
   },
   {
     id: 'self_heal_blocked',
-    label: '自分回復封印T > 0（回復封印中）',
+    label: '自分が回復封印中（残りターン > 0）',
     condition: {
       left: { left: { kind: 'STAT', owner: 'SELF', stat: 'HEAL_BLOCK_TURNS' } },
       op: 'GT',

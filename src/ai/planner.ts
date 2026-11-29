@@ -53,6 +53,8 @@ export function shouldAiMulligan(state: MatchState, selfId: PlayerId): boolean {
     kinds.has('SIPHON') ||
     kinds.has('OVERLOAD') ||
     kinds.has('BLOCK_BREAK') ||
+    kinds.has('BLIGHT') ||
+    kinds.has('CURSE') ||
     kinds.has('REGENERATE') ||
     kinds.has('BLOCK_GENERATION') ||
     kinds.has('WEAKEN_ALL');
@@ -115,24 +117,24 @@ export function evaluateMatchState(
   const atkAdv = (me.baseAtk - opp.baseAtk) * remainingTurns * 1.8;
   const blkAdv = (me.baseBlock - opp.baseBlock) * remainingTurns * 1.1;
 
-  // 保持バフ・反射・リジェネ・回復ブースト・結晶化・棘・毎ターンBlock生成・呪い・スキップ等の状態評価
+  // 保持バフ・反射・リジェネ・回復ブースト・結晶化・棘・毎ターンBlock生成・カース・スキップ等の状態評価
   const myStatusScore =
     me.buffs.forLoop * (rules.initialAtk * 0.8) +
     me.buffs.attack * 1.3 +
     me.buffs.block * 1.1 +
     me.buffs.debuff * 1.1 +
     me.buffs.healAmount * 1.2 +
-    me.healBoostPercent * remainingTurns * 1.4 +
-    me.healWardPercent * remainingTurns * 1.45 +
-    me.totalHealed * 0.22 +
+    me.healBoostPercent * remainingTurns * 1.35 +
+    me.healWardPercent * remainingTurns * 1.35 +
+    me.totalHealed * 0.18 +
     me.blockGenPerTurn * remainingTurns * 1.35 +
     me.thornsPercent * remainingTurns * 1.3 +
     me.attackCount * remainingTurns * 14 +
-    me.reflectCharges * 110 +
-    me.regenPerTurn * remainingTurns * 1.5 +
+    me.reflectCharges * 115 +
+    me.regenPerTurn * remainingTurns * 1.45 +
     me.skipCharges * -120 +
-    me.curseStacks * -90 * remainingTurns +
-    (me.healBlockTurns > 0 ? -70 : 0);
+    me.curseStacks * -(rules.curseDamage * 2.4) * remainingTurns +
+    (me.healBlockTurns > 0 ? -85 * me.healBlockTurns : 0);
 
   const oppStatusScore =
     opp.buffs.forLoop * (rules.initialAtk * 0.8) +
@@ -140,17 +142,17 @@ export function evaluateMatchState(
     opp.buffs.block * 1.1 +
     opp.buffs.debuff * 1.1 +
     opp.buffs.healAmount * 1.2 +
-    opp.healBoostPercent * remainingTurns * 1.4 +
-    opp.healWardPercent * remainingTurns * 1.45 +
-    opp.totalHealed * 0.22 +
+    opp.healBoostPercent * remainingTurns * 1.35 +
+    opp.healWardPercent * remainingTurns * 1.35 +
+    opp.totalHealed * 0.18 +
     opp.blockGenPerTurn * remainingTurns * 1.35 +
     opp.thornsPercent * remainingTurns * 1.3 +
     opp.attackCount * remainingTurns * 14 +
-    opp.reflectCharges * 110 +
-    opp.regenPerTurn * remainingTurns * 1.5 +
+    opp.reflectCharges * 115 +
+    opp.regenPerTurn * remainingTurns * 1.45 +
     opp.skipCharges * -120 +
-    opp.curseStacks * -90 * remainingTurns +
-    (opp.healBlockTurns > 0 ? -70 : 0);
+    opp.curseStacks * -(rules.curseDamage * 2.4) * remainingTurns +
+    (opp.healBlockTurns > 0 ? -85 * opp.healBlockTurns : 0);
 
   // 残り手札枚数の余裕（最終ターン以外で無駄遣いしすぎない評価）
   const handAdv =

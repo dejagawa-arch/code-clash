@@ -259,7 +259,7 @@ const OPERAND_PRESETS: Array<{ label: string; value: string; operand: ValueOpera
   { label: '相手Block', value: 'OPPONENT:BLOCK_SHIELD', operand: { kind: 'STAT', owner: 'OPPONENT', stat: 'BLOCK_SHIELD' } },
   { label: '自分ATK', value: 'SELF:ATK', operand: { kind: 'STAT', owner: 'SELF', stat: 'ATK' } },
   { label: '相手ATK', value: 'OPPONENT:ATK', operand: { kind: 'STAT', owner: 'OPPONENT', stat: 'ATK' } },
-  { label: '自分回復封印T', value: 'SELF:HEAL_BLOCK_TURNS', operand: { kind: 'STAT', owner: 'SELF', stat: 'HEAL_BLOCK_TURNS' } },
+  { label: '自分回復封印の残りターン', value: 'SELF:HEAL_BLOCK_TURNS', operand: { kind: 'STAT', owner: 'SELF', stat: 'HEAL_BLOCK_TURNS' } },
   { label: '数値', value: 'CONST', operand: { kind: 'CONSTANT', value: 50 } },
 ];
 
@@ -359,13 +359,13 @@ const MiniBuffBadges: React.FC<{ state: PlayerBattleState }> = ({ state }) => {
   if (state.healBoostPercent > 0) items.push(`回復強化+${state.healBoostPercent}%`);
   if (state.healWardPercent > 0) items.push(`結晶BLK+${state.healWardPercent}%`);
   if (state.totalHealed > 0) items.push(`累計回復${state.totalHealed}`);
-  if (state.blockGenPerTurn > 0) items.push(`毎T自動BLK+${state.blockGenPerTurn}`);
+  if (state.blockGenPerTurn > 0) items.push(`毎ターン自動BLK+${state.blockGenPerTurn}`);
   if (state.thornsPercent > 0) items.push(`棘${state.thornsPercent}%`);
   if (state.attackCount > 0) items.push(`連撃×${state.attackCount}`);
   if (state.reflectCharges > 0) items.push(`反射×${state.reflectCharges}`);
   if (state.regenPerTurn > 0) items.push(`再生+${state.regenPerTurn}`);
-  if (state.curseStacks > 0) items.push(`呪い×${state.curseStacks}`);
-  if (state.healBlockTurns > 0) items.push(`回復封${state.healBlockTurns}T`);
+  if (state.curseStacks > 0) items.push(`カース×${state.curseStacks}`);
+  if (state.healBlockTurns > 0) items.push(`回復封印(残${state.healBlockTurns}ターン)`);
   if (items.length === 0) return null;
   return (
     <span className="mini-buff-list">
@@ -616,11 +616,11 @@ export const BuilderScreen: React.FC<BuilderScreenProps> = ({
                 <div className="param-pills">
                   {(
                     [
-                      ['ATTACK', 'ATTACK (+50 & 解除)'],
-                      ['BLOCK', 'BLOCK (+50 & 解除)'],
+                      ['ATTACK', 'ATTACK (+50 & デバフ全解除)'],
+                      ['BLOCK', 'BLOCK (+50 & デバフ全解除)'],
                       ['FOR', 'FOR (+2回)'],
                       ['DEBUFF', 'DEBUFF (+50)'],
-                      ['HEAL_AMOUNT', 'HEAL_AMOUNT (+50% & 封印-1T)'],
+                      ['HEAL_AMOUNT', 'HEAL_AMOUNT (+50% & 回復封印1ターン短縮)'],
                     ] as Array<[BuffTarget, string]>
                   ).map(([val, text]) => (
                     <button

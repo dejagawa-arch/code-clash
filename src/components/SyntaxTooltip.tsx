@@ -27,11 +27,11 @@ const CATEGORY_JP: Record<SyntaxCategory, string> = {
 };
 
 const BUFF_DETAIL: Record<BuffTarget, string> = {
-  ATTACK: 'このターンの全攻撃構文の威力 +50 ＆ 自身のATK低下デバフを全解除（未使用なら次T持ち越し）',
-  BLOCK: 'このターンのBLOCK/FORTIFY獲得量 +50 ＆ 自身のBLOCK低下デバフを全解除（未使用なら次T持ち越し）',
+  ATTACK: 'このターンの全攻撃構文の威力 +50 ＆ 下げられた自身のATK基礎値を初期値に戻す（未使用なら次ターン持ち越し）',
+  BLOCK: 'このターンのBLOCK・FORTIFY獲得量 +50 ＆ 下げられた自身のBLOCK基礎値を初期値に戻す（未使用なら次ターン持ち越し）',
   FOR: '次に実行する FOR ループの反復回数 +2回（基本3回 → 5回）',
-  DEBUFF: 'このターンの DEBUFF / WEAKEN_ALL の低下効果量 +50',
-  HEAL_AMOUNT: 'このターンの全HP回復量 +50% ＆ 自身の回復封印を -1T 軽減',
+  DEBUFF: 'このターンの DEBUFF・WEAKEN_ALL の低下効果量 +50',
+  HEAL_AMOUNT: 'このターンの全HP回復量 +50% ＆ 自身の回復封印を1ターン短縮',
 };
 
 const DEBUFF_DETAIL: Record<DebuffTarget, string> = {

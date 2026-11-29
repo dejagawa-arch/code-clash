@@ -145,6 +145,16 @@ const SYNERGY_MAP: Partial<Record<SyntaxKind, ReadonlyArray<{ partner: SyntaxKin
     { partner: 'COPY', bonus: 0.75 },
     { partner: 'DEBUFF', bonus: 0.45 },
   ],
+  CURSE: [
+    { partner: 'SKIP', bonus: 0.45 },
+    { partner: 'BLIGHT', bonus: 0.55 },
+    { partner: 'HEAL_BLOCK', bonus: 0.5 },
+  ],
+  BLIGHT: [
+    { partner: 'CURSE', bonus: 0.55 },
+    { partner: 'EXECUTE', bonus: 0.55 },
+    { partner: 'HEAL_BLOCK', bonus: 0.45 },
+  ],
   IF: [
     { partner: 'EXECUTE', bonus: 0.55 },
     { partner: 'BLOCK_BREAK', bonus: 0.55 },
@@ -292,6 +302,7 @@ export function generateCandidateProgramsFromHand(
       case 'DEBUFF':
       case 'WEAKEN_ALL':
       case 'CURSE':
+      case 'BLIGHT':
       case 'HEAL_BLOCK':
       case 'SKIP':
         return 2;

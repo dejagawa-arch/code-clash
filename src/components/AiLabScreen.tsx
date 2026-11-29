@@ -342,7 +342,7 @@ export const AiLabScreen: React.FC<AiLabScreenProps> = ({ onBack }) => {
                 ['healAmount', 'HEAL回復量', 10, 1000],
                 ['blockVitalityThreshold', 'VITALITY発動Block閾値', 50, 2000],
                 ['blockVitalityGain', 'VITALITY最大HP増加量', 50, 2000],
-                ['blockDamageMaxConsume', 'BLOCK_DAMAGE最大消費', 50, 1000],
+                ['curseDamage', 'CURSE行動ごとダメージ', 0, 500],
                 ['baseForIterations', 'FOR基本回数', 1, 10],
                 ['buffAttackAmount', 'BUFF(ATTACK)効果', 0, 500],
                 ['buffBlockAmount', 'BUFF(BLOCK)効果', 0, 500],

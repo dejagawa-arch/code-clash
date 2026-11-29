@@ -178,7 +178,7 @@ const PlayerStatusPanel: React.FC<{
         {state.healBoostPercent > 0 && <span className="buff-chip">永続回復強化 +{state.healBoostPercent}%</span>}
         {state.healWardPercent > 0 && <span className="buff-chip">生命結晶化 +{state.healWardPercent}%</span>}
         {state.totalHealed > 0 && <span className="buff-chip">累計回復量 {state.totalHealed}</span>}
-        {state.blockGenPerTurn > 0 && <span className="buff-chip">毎T自動Block +{state.blockGenPerTurn}</span>}
+        {state.blockGenPerTurn > 0 && <span className="buff-chip">毎ターン自動Block +{state.blockGenPerTurn}</span>}
         {state.thornsPercent > 0 && <span className="buff-chip">棘カウンター {state.thornsPercent}%</span>}
         {state.attackCount > 0 && <span className="buff-chip">連撃カウント ×{state.attackCount}</span>}
         {state.reflectCharges > 0 && <span className="buff-chip">反射バリア ×{state.reflectCharges}</span>}
@@ -188,8 +188,10 @@ const PlayerStatusPanel: React.FC<{
           <span className="buff-chip">被ダメ上限 {state.damageCapThisTurn}</span>
         )}
         {state.skipCharges > 0 && <span className="debuff-chip">次回行動SKIP予約 ×{state.skipCharges}</span>}
-        {state.curseStacks > 0 && <span className="debuff-chip">呪詛 ×{state.curseStacks}</span>}
-        {state.healBlockTurns > 0 && <span className="debuff-chip">回復封印 ({state.healBlockTurns}T)</span>}
+        {state.curseStacks > 0 && <span className="debuff-chip">カース ×{state.curseStacks}</span>}
+        {state.healBlockTurns > 0 && (
+          <span className="debuff-chip">回復封印（残り{state.healBlockTurns}ターン）</span>
+        )}
         {state.baseAtk < INITIAL_ATK && (
           <span className="debuff-chip">ATK低下 (-{INITIAL_ATK - state.baseAtk})</span>
         )}

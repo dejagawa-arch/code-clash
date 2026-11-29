@@ -1,8 +1,11 @@
 import {
   AEGIS_CONVERT_DMG_RATIO,
   AEGIS_CONVERT_HP_RATIO,
-  AEGIS_CONVERT_MAX_SHIELD,
   ATTACK_FLAT_BONUS,
+  BLIGHT_BASE_DMG,
+  BLIGHT_EXCESS_HP_RATIO,
+  BLIGHT_HEAL_BLOCK_ADD_TURNS,
+  BLIGHT_HP_RATIO,
   BLOCK_BREAK_SHIELD_SHRED,
   BLOCK_DAMAGE_MULTIPLIER,
   BLOCK_FLAT_BONUS,
@@ -11,19 +14,17 @@ import {
   BLOCK_VITALITY_MAX_TRIGGERS,
   BUFF_HEAL_PERCENT,
   COMBO_BONUS_PER_HIT,
-  CURSE_DAMAGE,
+  CURSE_INITIAL_DAMAGE,
   DAMAGE_CAP_VALUE,
   DISPEL_STAT_RECOVER,
   EXCESS_BOMB_MULTIPLIER,
   EXECUTE_MULTIPLIER,
   FORTIFY_FLAT_BLOCK,
-  FORTIFY_MAX_MULT_BONUS,
   FORTIFY_MULTIPLIER,
   GameRulesConfig,
   HEAL_BOOST_PERCENT,
   HOLY_NOVA_BASE_DMG,
   HOLY_NOVA_HEAL,
-  HOLY_NOVA_MAX_SCALING,
   HOLY_NOVA_TOTAL_HEAL_RATIO,
   INITIAL_SHIELD,
   MAX_STEPS_PER_TURN,
@@ -31,14 +32,12 @@ import {
   OVERHEAL_WARD_PERCENT,
   OVERLOAD_MULTIPLIER,
   OVERLOAD_SELF_DAMAGE,
-  REFLECT_MAX_DAMAGE,
   REFLECT_RATIO,
   REGEN_AMOUNT,
   resolveRules,
   SANCTUARY_CLEANSE_BONUS_HEAL,
   SANCTUARY_HEAL,
   SHIELD_BASH_BASE_RATIO,
-  SHIELD_BASH_MAX_SHIELD_BONUS,
   SHIELD_BASH_SHIELD_RATIO,
   SIPHON_RATIO,
   THORNS_INIT_BLOCK,
@@ -293,6 +292,7 @@ const OFFENSIVE_KINDS = new Set<SyntaxKind>([
   'SHIELD_BASH',
   'AEGIS_CONVERT',
   'HOLY_NOVA',
+  'BLIGHT',
 ]);
 
 /**
@@ -479,27 +479,27 @@ export function simulateTurn(
       }
     }
 
-    // SANCTUARY は呪詛スリップ判定の前に自身の呪詛・回復封印を完全浄化する
+    // SANCTUARY はカーススリップ判定の前に自身のカースを1スタック解除・回復封印を1ターン短縮する
     const sanctuaryCleansed: Record<PlayerId, boolean> = { P1: false, P2: false };
     for (const pid of PLAYER_IDS) {
       if (effectiveActions[pid]?.kind === 'SANCTUARY') {
         const me = workingPlayers[pid];
         sanctuaryCleansed[pid] = me.curseStacks > 0 || me.healBlockTurns > 0;
-        me.curseStacks = 0;
-        me.healBlockTurns = 0;
+        me.curseStacks = Math.max(0, me.curseStacks - 1);
+        me.healBlockTurns = Math.max(0, me.healBlockTurns - 1);
       }
     }
 
-    // CURSE スリップダメージ（行動実行時）
+    // CURSE（カース）スリップダメージ（行動実行時）
     for (const pid of PLAYER_IDS) {
       if (effectiveActions[pid] && workingPlayers[pid].curseStacks > 0) {
-        const cDmg = workingPlayers[pid].curseStacks * CURSE_DAMAGE;
+        const cDmg = workingPlayers[pid].curseStacks * rules.curseDamage;
         const minHp = workingPlayers[pid].immortalThisTurn ? 1 : 0;
         workingPlayers[pid].hp = Math.max(minHp, workingPlayers[pid].hp - cDmg);
         events.push({
           playerId: pid,
           kind: 'CURSE',
-          message: `[${pid}] 呪詛ダメージにより HP -${cDmg}！（残HP ${workingPlayers[pid].hp}）`,
+          message: `[${pid}] カースダメージにより HP -${cDmg}！（残HP ${workingPlayers[pid].hp}）`,
         });
       }
     }
@@ -522,22 +522,30 @@ export function simulateTurn(
         events.push({
           playerId: pid,
           kind: 'BUFF',
-          message: `[${pid}] DISPEL 発動 → 基礎値低下を+${DISPEL_STAT_RECOVER}回復し、呪い・回復封印を1段階浄化！`,
+          message: `[${pid}] DISPEL 発動 → 下げられた基礎値を+${DISPEL_STAT_RECOVER}戻し、カース1スタック解除・回復封印1ターン短縮！`,
         });
       } else if (act.kind === 'SANCTUARY') {
-        const baseHeal =
-          SANCTUARY_HEAL + (sanctuaryCleansed[pid] ? SANCTUARY_CLEANSE_BONUS_HEAL : 0);
-        const { healed, wardShield } = applyPlayerHeal(me, baseHeal, true);
-        events.push({
-          playerId: pid,
-          kind: 'HEAL',
-          message: `[${pid}] SANCTUARY 展開 → ${
-            sanctuaryCleansed[pid] ? '呪詛・回復封印を全解除（浄化ボーナス発動！）し、' : ''
-          }HP +${healed} 回復${wardShield > 0 ? ` ＆ 結晶Block +${wardShield}` : ''}！`,
-        });
+        if (me.healBlockTurns > 0) {
+          events.push({
+            playerId: pid,
+            kind: 'HEAL',
+            message: `[${pid}] SANCTUARY 展開 → カース1スタック解除・回復封印1ターン短縮！（残り回復封印 ${me.healBlockTurns}ターンのためHP回復は不発）`,
+          });
+        } else {
+          const baseHeal =
+            SANCTUARY_HEAL + (sanctuaryCleansed[pid] ? SANCTUARY_CLEANSE_BONUS_HEAL : 0);
+          const { healed, wardShield } = applyPlayerHeal(me, baseHeal, true);
+          events.push({
+            playerId: pid,
+            kind: 'HEAL',
+            message: `[${pid}] SANCTUARY 展開 → ${
+              sanctuaryCleansed[pid]
+                ? 'カース1スタック解除・回復封印1ターン短縮（浄化ボーナス発動！）し、'
+                : ''
+            }HP +${healed} 回復${wardShield > 0 ? ` ＆ 結晶Block +${wardShield}` : ''}！`,
+          });
+        }
       } else if (act.kind === 'OVERHEAL_WARD') {
-        const cleansed = me.healBlockTurns > 0;
-        if (cleansed) me.healBlockTurns = Math.max(0, me.healBlockTurns - 1);
         me.healWardPercent = Math.min(
           OVERHEAL_WARD_MAX_PERCENT,
           me.healWardPercent + OVERHEAL_WARD_PERCENT
@@ -545,9 +553,7 @@ export function simulateTurn(
         events.push({
           playerId: pid,
           kind: 'BUFF',
-          message: `[${pid}] OVERHEAL_WARD 発動 → HP回復時の ${me.healWardPercent}% をBlockとして同時生成${
-            cleansed ? ' ＆ 回復封印-1T' : ''
-          }！`,
+          message: `[${pid}] OVERHEAL_WARD 発動 → HP回復時の ${me.healWardPercent}% をBlockとして同時生成！`,
         });
       } else if (act.kind === 'VITAL_SACRIFICE') {
         const beforeMax = me.maxHp;
@@ -648,7 +654,9 @@ export function simulateTurn(
           events.push({
             playerId: pid,
             kind: 'BUFF',
-            message: `[${pid}] BUFF(HEAL_AMOUNT) → 回復量バフ +${BUFF_HEAL_PERCENT}%（合計+${me.buffs.healAmount}%）${cleansed ? '＆回復封印-1T！' : '！'}`,
+            message: `[${pid}] BUFF(HEAL_AMOUNT) → 回復量バフ +${BUFF_HEAL_PERCENT}%（合計+${me.buffs.healAmount}%）${
+              cleansed ? '＆回復封印を1ターン短縮！' : '！'
+            }`,
           });
         }
       }
@@ -721,10 +729,23 @@ export function simulateTurn(
         });
       } else if (act.kind === 'CURSE') {
         opp.curseStacks += 1;
+        const floorHp = opp.immortalThisTurn ? 1 : 0;
+        opp.hp = Math.max(floorHp, opp.hp - CURSE_INITIAL_DAMAGE);
         events.push({
           playerId: pid,
           kind: 'DEBUFF',
-          message: `[${pid}] CURSE 発動 → ${oppId} に行動ごと -${CURSE_DAMAGE} HP の呪いを付与！`,
+          message: `[${pid}] CURSE 発動 → ${oppId} に即時 -${CURSE_INITIAL_DAMAGE} HPダメージ ＆ 行動ごと -${rules.curseDamage} HPのカースを付与！（現在カース ×${opp.curseStacks}）`,
+        });
+      } else if (act.kind === 'BLIGHT') {
+        opp.healBlockTurns += BLIGHT_HEAL_BLOCK_ADD_TURNS;
+        const beforeRegen = opp.regenPerTurn;
+        opp.regenPerTurn = Math.floor(opp.regenPerTurn * 0.5);
+        events.push({
+          playerId: pid,
+          kind: 'DEBUFF',
+          message: `[${pid}] BLIGHT 腐食効果 → ${oppId} に回復封印 +${BLIGHT_HEAL_BLOCK_ADD_TURNS}ターン付与${
+            beforeRegen > 0 ? ` ＆ 継続回復を半減（${beforeRegen} → ${opp.regenPerTurn}）` : ''
+          }！`,
         });
       } else if (act.kind === 'HEAL_BLOCK') {
         opp.healBlockTurns = Math.max(opp.healBlockTurns, 2);
@@ -785,15 +806,13 @@ export function simulateTurn(
         }
         const addAmt = FORTIFY_FLAT_BLOCK + bonus;
         const afterAdd = me.shield + addAmt;
-        const multGain = Math.min(
-          FORTIFY_MAX_MULT_BONUS,
-          Math.floor(afterAdd * (FORTIFY_MULTIPLIER - 1))
-        );
-        me.shield = afterAdd + multGain;
+        const nextShield = Math.floor(Math.round(afterAdd * FORTIFY_MULTIPLIER * 100) / 100);
+        const multGain = nextShield - afterAdd;
+        me.shield = nextShield;
         events.push({
           playerId: pid,
           kind: 'BLOCK',
-          message: `[${pid}] FORTIFY 発動 → Block +${addAmt} ＆ 装甲1.5倍増幅(+${multGain}) → 現在Block ${me.shield}！`,
+          message: `[${pid}] FORTIFY 発動 → Block +${addAmt} ＆ 装甲1.4倍増幅(+${multGain}) → 現在Block ${me.shield}！`,
         });
       } else if (act.kind === 'HEAL') {
         if (me.healBlockTurns > 0) {
@@ -953,8 +972,8 @@ export function simulateTurn(
         };
         rawPower = me.baseAtk + totalBuffPower * 2;
       } else if (act.kind === 'BLOCK_DAMAGE') {
-        const consumed = Math.min(rules.blockDamageMaxConsume, me.shield);
-        me.shield -= consumed;
+        const consumed = me.shield;
+        me.shield = 0;
         rawPower = Math.floor(consumed * BLOCK_DAMAGE_MULTIPLIER);
       } else if (act.kind === 'EXCESS_BOMB') {
         const excess = Math.max(0, me.hp - me.maxHp);
@@ -963,14 +982,11 @@ export function simulateTurn(
         pierceShield = true;
       } else if (act.kind === 'SHIELD_BASH') {
         const b = consumeAttackBuffForTurn();
-        const shieldPart = Math.min(
-          SHIELD_BASH_MAX_SHIELD_BONUS,
-          Math.floor(me.shield * SHIELD_BASH_SHIELD_RATIO)
-        );
+        const shieldPart = Math.floor(me.shield * SHIELD_BASH_SHIELD_RATIO);
         rawPower = Math.floor(me.baseBlock * SHIELD_BASH_BASE_RATIO) + shieldPart + b;
       } else if (act.kind === 'AEGIS_CONVERT') {
-        const consumed = Math.min(AEGIS_CONVERT_MAX_SHIELD, me.shield);
-        me.shield -= consumed;
+        const consumed = me.shield;
+        me.shield = 0;
         const hpConverted = Math.floor(consumed * AEGIS_CONVERT_HP_RATIO);
         me.hp += hpConverted;
         rawPower = Math.floor(consumed * AEGIS_CONVERT_DMG_RATIO);
@@ -979,16 +995,23 @@ export function simulateTurn(
           kind: 'HEAL',
           message:
             consumed > 0
-              ? `[${pid}] AEGIS_CONVERT 発動 → Block ${consumed} を消費し HP +${hpConverted}（現在HP ${me.hp}）！`
+              ? `[${pid}] AEGIS_CONVERT 発動 → Block ${consumed} をすべて消費し HP +${hpConverted}（現在HP ${me.hp}）！`
               : `[${pid}] AEGIS_CONVERT 不発（消費できるBlockがありません）`,
         });
       } else if (act.kind === 'HOLY_NOVA') {
         const b = consumeAttackBuffForTurn();
-        const healScale = Math.min(
-          HOLY_NOVA_MAX_SCALING,
-          Math.floor(me.totalHealed * HOLY_NOVA_TOTAL_HEAL_RATIO)
-        );
+        const healScale = Math.floor(me.totalHealed * HOLY_NOVA_TOTAL_HEAL_RATIO);
         rawPower = HOLY_NOVA_BASE_DMG + healScale + b;
+      } else if (act.kind === 'BLIGHT') {
+        const b = consumeAttackBuffForTurn();
+        const normalHp = Math.min(opp.hp, opp.maxHp);
+        const excessHp = Math.max(0, opp.hp - opp.maxHp);
+        rawPower =
+          BLIGHT_BASE_DMG +
+          Math.floor(normalHp * BLIGHT_HP_RATIO) +
+          Math.floor(excessHp * BLIGHT_EXCESS_HP_RATIO) +
+          b;
+        pierceShield = true;
       }
 
       strikes.push({
@@ -1015,14 +1038,11 @@ export function simulateTurn(
       const def = workingPlayers[st.defenderId];
       let incomingPower = st.rawPower;
 
-      // 半減カウンター反射判定（全反射で1枚詰みになるのを防ぐマイルド反射）
+      // 半減カウンター反射判定（上限なしで軽減分をそのまま反射！）
       if (def.reflectCharges > 0) {
         def.reflectCharges -= 1;
-        const reflectedDmg = Math.min(
-          REFLECT_MAX_DAMAGE,
-          Math.floor(incomingPower * REFLECT_RATIO)
-        );
-        incomingPower = Math.max(0, incomingPower - Math.floor(incomingPower * REFLECT_RATIO));
+        const reflectedDmg = Math.floor(incomingPower * REFLECT_RATIO);
+        incomingPower = Math.max(0, incomingPower - reflectedDmg);
         let actualReflected = reflectedDmg;
         const atkCap = attacker.damageCapThisTurn;
         if (atkCap !== null) actualReflected = Math.min(actualReflected, atkCap);
@@ -1030,7 +1050,7 @@ export function simulateTurn(
         events.push({
           playerId: st.defenderId,
           kind: 'REFLECT',
-          message: `[${st.defenderId}] REFLECT 発動！ 被ダメを半減し ${st.attackerId} に ${actualReflected} カウンター反射！`,
+          message: `[${st.defenderId}] REFLECT 発動！ 被ダメージを半減し ${st.attackerId} に ${actualReflected} カウンター反射！`,
         });
       }
 
