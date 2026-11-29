@@ -8,6 +8,7 @@ import {
   SyntaxStatRow,
 } from '../ai';
 import { DEFAULT_GAME_RULES, GameRulesConfig, SYNTAX_CATALOG, SyntaxCategory } from '../engine';
+import { SyntaxTooltip } from './SyntaxTooltip';
 
 interface AiLabScreenProps {
   onBack: () => void;
@@ -473,7 +474,11 @@ export const AiLabScreen: React.FC<AiLabScreenProps> = ({ onBack }) => {
                   <div key={row.key} className="syntax-stat-row">
                     <div className="srow-top">
                       <div className="srow-title">
-                        <strong>{row.label}</strong>
+                        <SyntaxTooltip kind={row.key}>
+                          <strong className="ro-hoverable">
+                            {row.label} <span className="syntax-help-mark">?</span>
+                          </strong>
+                        </SyntaxTooltip>
                         <span className={`verdict-pill ${badge.cls}`}>{badge.text}</span>
                       </div>
                       <div className="srow-numbers">

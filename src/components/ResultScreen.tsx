@@ -1,6 +1,42 @@
 import React from 'react';
-import { MatchState, PlayerId } from '../engine';
+import { MatchState, PlayerId, Program, ProgramNode } from '../engine';
 import { TurnHistoryItem } from '../state/useGameController';
+import { SyntaxTooltip } from './SyntaxTooltip';
+
+function flattenProgramNodes(nodes: ProgramNode[]): ProgramNode[] {
+  const out: ProgramNode[] = [];
+  for (const n of nodes) {
+    out.push(n);
+    if (n.kind === 'IF') {
+      out.push(...flattenProgramNodes(n.thenBranch));
+      if (n.hasElse) out.push(...flattenProgramNodes(n.elseBranch));
+    } else if (n.kind === 'FOR') {
+      out.push(...flattenProgramNodes(n.body));
+    }
+  }
+  return out;
+}
+
+const ProgramSyntaxPills: React.FC<{ program: Program }> = ({ program }) => {
+  const flat = flattenProgramNodes(program);
+  if (flat.length === 0) return <span className="muted-tiny">（温存）</span>;
+  return (
+    <span className="opp-used-strip">
+      {flat.map((n) => (
+        <SyntaxTooltip
+          key={n.id}
+          kind={n.kind}
+          buffTarget={n.kind === 'BUFF' ? n.target : undefined}
+          debuffTarget={n.kind === 'DEBUFF' ? n.target : undefined}
+        >
+          <span className="opp-used-chip">
+            {n.kind === 'BUFF' || n.kind === 'DEBUFF' ? `${n.kind}(${n.target})` : n.kind}
+          </span>
+        </SyntaxTooltip>
+      ))}
+    </span>
+  );
+};
 
 interface ResultScreenProps {
   matchState: MatchState;
@@ -88,18 +124,25 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         </div>
 
         <div className="history-summary">
-          <h3>ターン別サマリー</h3>
+          <h3>ターン別サマリー（構文にカーソルを合わせると効果を表示）</h3>
           <div className="history-rows">
             {history.map((item) => {
               const after = item.simulation.stateAfterTurn.players;
+              const progs = item.simulation.sanitizedPrograms;
               return (
-                <div key={item.turn} className="history-row">
-                  <span className="turn-chip">TURN {item.turn}</span>
-                  <span>総実行ステップ数: {item.simulation.steps.length}</span>
-                  <span>
-                    終了時HP — P1: <strong>{after.P1.hp}</strong> (Block {after.P1.shield}) / P2:{' '}
-                    <strong>{after.P2.hp}</strong> (Block {after.P2.shield})
-                  </span>
+                <div key={item.turn} className="history-row history-row-rich">
+                  <div className="history-row-top">
+                    <span className="turn-chip">TURN {item.turn}</span>
+                    <span>総実行ステップ数: {item.simulation.steps.length}</span>
+                    <span>
+                      終了時HP — P1: <strong>{after.P1.hp}</strong> (Block {after.P1.shield}) / P2:{' '}
+                      <strong>{after.P2.hp}</strong> (Block {after.P2.shield})
+                    </span>
+                  </div>
+                  <div className="history-progs-line">
+                    <span>P1使用: <ProgramSyntaxPills program={progs.P1} /></span>
+                    <span>P2使用: <ProgramSyntaxPills program={progs.P2} /></span>
+                  </div>
                 </div>
               );
             })}

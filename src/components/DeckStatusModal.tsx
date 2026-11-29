@@ -6,6 +6,7 @@ import {
   SYNTAX_META_MAP,
   SyntaxKind,
 } from '../engine';
+import { SyntaxTooltip } from './SyntaxTooltip';
 
 interface DeckStatusModalProps {
   playerId: PlayerId;
@@ -110,7 +111,11 @@ export const DeckStatusModal: React.FC<DeckStatusModalProps> = ({
                 }`}
               >
                 <div className="dtm-row-info">
-                  <strong>{meta.shortLabel}</strong>
+                  <SyntaxTooltip kind={row.kind}>
+                    <strong className="ro-hoverable">
+                      {meta.shortLabel} <span className="syntax-help-mark">?</span>
+                    </strong>
+                  </SyntaxTooltip>
                   <span className="muted-tiny">計 {row.total}枚</span>
                 </div>
                 <div className="dtm-row-pills">

@@ -62,10 +62,9 @@ export const THORNS_INIT_BLOCK = 100;
 export const THORNS_PERCENT_GAIN = 60;
 export const THORNS_MAX_PERCENT = 100;
 
-export const AEGIS_CONVERT_PRE_BLOCK = 60;
-export const AEGIS_CONVERT_MAX_SHIELD = 500;
-export const AEGIS_CONVERT_HP_RATIO = 1.0;
-export const AEGIS_CONVERT_DMG_RATIO = 0.5;
+export const AEGIS_CONVERT_MAX_SHIELD = 350;
+export const AEGIS_CONVERT_HP_RATIO = 0.75;
+export const AEGIS_CONVERT_DMG_RATIO = 0.4;
 
 export const HOLY_NOVA_HEAL = 40;
 export const HOLY_NOVA_BASE_DMG = 40;
@@ -80,8 +79,8 @@ export const VITAL_SACRIFICE_MIN_MAXHP = 400;
 export const VITAL_SACRIFICE_HEAL = 90;
 export const VITAL_SACRIFICE_BOOST_PERCENT = 25;
 
-export const SANCTUARY_HEAL = 80;
-export const SANCTUARY_REGEN = 40;
+export const SANCTUARY_HEAL = 90;
+export const SANCTUARY_CLEANSE_BONUS_HEAL = 80;
 
 export const MAX_STEPS_PER_TURN = 100;
 export const MAX_CONTROL_EVALS_PER_STEP = 100;

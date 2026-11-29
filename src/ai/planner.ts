@@ -1,4 +1,5 @@
 import {
+  countProgramBlocks,
   DeckConfig,
   GameRulesConfig,
   getOpponentId,
@@ -263,7 +264,9 @@ export function chooseAiProgram(
           : { P1: oppProg, P2: myProg };
 
       const sim = simulateTurn(hypotheticalState, pair, rules);
-      const val = evaluateMatchState(sim.stateAfterTurn, selfId, rules);
+      // 未使用の手札を無駄に捨て札にするだけのプログラム（勝ち確KO時の不要なIF抱き合わせ等）を防ぐ微小コスト
+      const usedCardsPenalty = countProgramBlocks(myProg).total * 1.5;
+      const val = evaluateMatchState(sim.stateAfterTurn, selfId, rules) - usedCardsPenalty;
       weightedSum += val * (oppPriors[j] / oppPriorSum);
       if (val < worstCase) worstCase = val;
     }

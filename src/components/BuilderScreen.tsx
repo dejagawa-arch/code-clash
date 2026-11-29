@@ -23,6 +23,7 @@ import {
 } from '../engine';
 import { BranchIcon, ClockIcon, LoopIcon, ShieldIcon } from './Icons';
 import { DeckStatusModal } from './DeckStatusModal';
+import { SyntaxTooltip } from './SyntaxTooltip';
 import {
   formatIfTemplateSummary,
   getAllIfTemplates,
@@ -598,9 +599,17 @@ export const BuilderScreen: React.FC<BuilderScreenProps> = ({
         >
           <div className="ast-block-header">
             <div className="ast-block-title">
-              {node.kind === 'IF' && <BranchIcon size={17} />}
-              {node.kind === 'FOR' && <LoopIcon size={17} />}
-              <strong>{meta.shortLabel}</strong>
+              <SyntaxTooltip
+                kind={node.kind}
+                buffTarget={node.kind === 'BUFF' ? node.target : undefined}
+                debuffTarget={node.kind === 'DEBUFF' ? node.target : undefined}
+              >
+                <span className="ro-title ro-hoverable">
+                  {node.kind === 'IF' && <BranchIcon size={17} />}
+                  {node.kind === 'FOR' && <LoopIcon size={17} />}
+                  <strong>{meta.shortLabel}</strong>
+                </span>
+              </SyntaxTooltip>
 
               {node.kind === 'BUFF' && (
                 <div className="param-pills">
@@ -862,6 +871,7 @@ export const BuilderScreen: React.FC<BuilderScreenProps> = ({
   const selfState = matchState.players[playerId];
   const oppId: PlayerId = isP1 ? 'P2' : 'P1';
   const oppState = matchState.players[oppId];
+  const oppDiscarded = matchState.zones[oppId].discardPile;
 
   return (
     <div className="screen-container builder-layout">
@@ -907,6 +917,16 @@ export const BuilderScreen: React.FC<BuilderScreenProps> = ({
               ATK <strong className={oppState.baseAtk < INITIAL_ATK ? 'stat-debuffed' : ''}>{oppState.baseAtk}</strong>
             </span>
             <MiniBuffBadges state={oppState} />
+            {oppDiscarded.length > 0 && (
+              <span className="opp-used-strip" title="前ターンまでに相手が使用した構文（カーソルを合わせると効果表示）">
+                <span className="opp-used-label">相手使用済:</span>
+                {oppDiscarded.map((c) => (
+                  <SyntaxTooltip key={c.cardId} kind={c.kind}>
+                    <span className="opp-used-chip">{c.kind}</span>
+                  </SyntaxTooltip>
+                ))}
+              </span>
+            )}
           </div>
         </div>
 

@@ -107,13 +107,13 @@ export const SYNTAX_CATALOG: readonly SyntaxMeta[] = [
   { kind: 'SHIELD_BASH', label: 'SHIELD_BASH（重装強打）', shortLabel: 'SHIELD_BASH', category: 'DEFENSE', maxInDeck: 2, description: 'Blockを消費せず「BLOCK基礎値 ＋ 現在Block×0.7（上限+300）」のダメージを与える。' },
   { kind: 'FORTIFY', label: 'FORTIFY（装甲倍加）', shortLabel: 'FORTIFY', category: 'DEFENSE', maxInDeck: 2, description: 'Block +100 を得たあと、現在Blockを 1.5倍（倍加分は最大+280）に増幅する。' },
   { kind: 'THORNS', label: 'THORNS（棘の鎧）', shortLabel: 'THORNS', category: 'DEFENSE', maxInDeck: 2, description: 'Block +100 を得て、以降Blockで軽減した被ダメージの60%（最大100%）を相手に返す。' },
-  { kind: 'AEGIS_CONVERT', label: 'AEGIS_CONVERT（終焉変換）', shortLabel: 'AEGIS_CONVERT', category: 'DEFENSE', maxInDeck: 1, description: 'Block +60 後に現在Blockを全消費（最大500）し、同量HP獲得（超過維持）＆50%ダメージ！' },
+  { kind: 'AEGIS_CONVERT', label: 'AEGIS_CONVERT（終焉変換）', shortLabel: 'AEGIS_CONVERT', category: 'DEFENSE', maxInDeck: 1, description: '現在Blockを全消費（最大350）し、消費量の75%分HPを獲得（超過維持）＆40%ダメージ！' },
 
   // ヒール軸強化構文
   { kind: 'HOLY_NOVA', label: 'HOLY_NOVA（聖光脈動）', shortLabel: 'HOLY_NOVA', category: 'HEAL', maxInDeck: 2, description: 'HPを40回復し、「40 ＋ 試合中の累計HP回復総量×0.32（上限+200）」のダメージを与える。' },
   { kind: 'OVERHEAL_WARD', label: 'OVERHEAL_WARD（生命結晶化）', shortLabel: 'OVERHEAL_WARD', category: 'HEAL', maxInDeck: 2, description: '回復封印-1T ＆ 永続でHP回復するたび実回復量の50%（最大100%）のBlockも同時獲得する。' },
   { kind: 'VITAL_SACRIFICE', label: 'VITAL_SACRIFICE（最大HP圧縮）', shortLabel: 'VITAL_SACRIFICE', category: 'HEAL', maxInDeck: 2, description: '最大HPを永続-200（下限400）する代わりに、HP+90回復 ＆ 永続回復強化+25%を得る。' },
-  { kind: 'SANCTUARY', label: 'SANCTUARY（聖域展開）', shortLabel: 'SANCTUARY', category: 'HEAL', maxInDeck: 1, description: '自身の回復封印と呪詛をすべて完全解除し、HP+80回復 ＆ 毎T継続回復+40を付与する。' },
+  { kind: 'SANCTUARY', label: 'SANCTUARY（聖域展開）', shortLabel: 'SANCTUARY', category: 'HEAL', maxInDeck: 2, description: '自身の回復封印と呪詛をすべて完全解除してHP+90回復（状態異常を解除した時はさらに+80回復）。' },
 ];
 
 export const SYNTAX_META_MAP: Record<SyntaxKind, SyntaxMeta> = Object.fromEntries(

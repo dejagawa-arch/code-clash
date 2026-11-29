@@ -15,6 +15,7 @@ import {
 } from '../engine';
 import { DeckStatusModal } from './DeckStatusModal';
 import { BranchIcon, LoopIcon, ShieldIcon } from './Icons';
+import { SyntaxTooltip } from './SyntaxTooltip';
 
 interface BattleScreenProps {
   simulation: TurnSimulationResult;
@@ -52,15 +53,23 @@ const ReadonlyProgramTree: React.FC<{
           } ${isTraceActive ? 'ro-active-trace' : ''}`}
         >
           <div className="ro-header">
-            <span className="ro-title">
-              {node.kind === 'IF' && <BranchIcon size={15} />}
-              {node.kind === 'FOR' && <LoopIcon size={15} />}
-              {node.kind === 'BUFF' || node.kind === 'DEBUFF'
-                ? `${node.kind}(${node.target})`
-                : node.kind === 'IF'
-                  ? `IF (${formatCondition(node.condition)})`
-                  : meta.shortLabel}
-            </span>
+            <SyntaxTooltip
+              kind={node.kind}
+              buffTarget={node.kind === 'BUFF' ? node.target : undefined}
+              debuffTarget={node.kind === 'DEBUFF' ? node.target : undefined}
+              conditionText={node.kind === 'IF' ? formatCondition(node.condition) : undefined}
+            >
+              <span className="ro-title ro-hoverable">
+                {node.kind === 'IF' && <BranchIcon size={15} />}
+                {node.kind === 'FOR' && <LoopIcon size={15} />}
+                {node.kind === 'BUFF' || node.kind === 'DEBUFF'
+                  ? `${node.kind}(${node.target})`
+                  : node.kind === 'IF'
+                    ? `IF (${formatCondition(node.condition)})`
+                    : meta.shortLabel}
+                <span className="syntax-help-mark">?</span>
+              </span>
+            </SyntaxTooltip>
 
             {isActionActive && <span className="exec-badge">実行中!</span>}
             {trace && trace.kind === 'IF_EVAL' && (
@@ -369,26 +378,58 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               <div className="clash-vs-row">
                 <div className="clash-actor actor-p1">
                   <span>P1</span>
-                  <strong>
-                    {currentStep.actions.P1
-                      ? currentStep.actions.P1.kind === 'BUFF' ||
+                  {currentStep.actions.P1 ? (
+                    <SyntaxTooltip
+                      kind={currentStep.actions.P1.kind}
+                      buffTarget={
+                        currentStep.actions.P1.kind === 'BUFF'
+                          ? currentStep.actions.P1.target
+                          : undefined
+                      }
+                      debuffTarget={
                         currentStep.actions.P1.kind === 'DEBUFF'
-                        ? `${currentStep.actions.P1.kind}(${currentStep.actions.P1.target})`
-                        : currentStep.actions.P1.kind
-                      : '待機'}
-                  </strong>
+                          ? currentStep.actions.P1.target
+                          : undefined
+                      }
+                    >
+                      <strong className="ro-hoverable">
+                        {currentStep.actions.P1.kind === 'BUFF' ||
+                        currentStep.actions.P1.kind === 'DEBUFF'
+                          ? `${currentStep.actions.P1.kind}(${currentStep.actions.P1.target})`
+                          : currentStep.actions.P1.kind}
+                      </strong>
+                    </SyntaxTooltip>
+                  ) : (
+                    <strong>待機</strong>
+                  )}
                 </div>
                 <span className="vs-divider">VS</span>
                 <div className="clash-actor actor-p2">
                   <span>P2</span>
-                  <strong>
-                    {currentStep.actions.P2
-                      ? currentStep.actions.P2.kind === 'BUFF' ||
+                  {currentStep.actions.P2 ? (
+                    <SyntaxTooltip
+                      kind={currentStep.actions.P2.kind}
+                      buffTarget={
+                        currentStep.actions.P2.kind === 'BUFF'
+                          ? currentStep.actions.P2.target
+                          : undefined
+                      }
+                      debuffTarget={
                         currentStep.actions.P2.kind === 'DEBUFF'
-                        ? `${currentStep.actions.P2.kind}(${currentStep.actions.P2.target})`
-                        : currentStep.actions.P2.kind
-                      : '待機'}
-                  </strong>
+                          ? currentStep.actions.P2.target
+                          : undefined
+                      }
+                    >
+                      <strong className="ro-hoverable">
+                        {currentStep.actions.P2.kind === 'BUFF' ||
+                        currentStep.actions.P2.kind === 'DEBUFF'
+                          ? `${currentStep.actions.P2.kind}(${currentStep.actions.P2.target})`
+                          : currentStep.actions.P2.kind}
+                      </strong>
+                    </SyntaxTooltip>
+                  ) : (
+                    <strong>待機</strong>
+                  )}
                 </div>
               </div>
               <div className="clash-step-events">
@@ -446,7 +487,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         </div>
 
         <div className="area-prog-p1 program-box">
-          <h4>P1 プログラム</h4>
+          <div className="prog-box-head">
+            <h4>P1 プログラム</h4>
+            <span className="muted-tiny">※構文にカーソルを合わせると効果を表示</span>
+          </div>
           <ReadonlyProgramTree
             program={simulation.sanitizedPrograms.P1}
             activeActionId={currentStep?.actions.P1?.id ?? null}
@@ -455,7 +499,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         </div>
 
         <div className="area-prog-p2 program-box">
-          <h4>P2 プログラム</h4>
+          <div className="prog-box-head">
+            <h4>P2 プログラム</h4>
+            <span className="muted-tiny">※構文にカーソルを合わせると効果を表示</span>
+          </div>
           <ReadonlyProgramTree
             program={simulation.sanitizedPrograms.P2}
             activeActionId={currentStep?.actions.P2?.id ?? null}

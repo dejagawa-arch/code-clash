@@ -441,24 +441,88 @@ export function generateCandidateProgramsFromHand(
     }
   }
 
-  // IF 条件分岐候補
+  // IF 条件分岐候補（1ステップ目行動後の最新盤面に応じた2ステップ目反応型IF、および単体IF）
   if (ifCards.length >= 1 && sortedActions.length >= 2 && maxBlocks >= 3) {
     const ifCard = ifCards[0];
-    const cond = pickBestPresetCondition(state, selfId);
-    const firstAct = makeActionFromCard(sortedActions[0], state, selfId)!;
-    const lastAct = makeActionFromCard(sortedActions[sortedActions.length - 1], state, selfId)!;
+    const presetById = (id: string) =>
+      IF_CONDITION_PRESETS.find((p) => p.id === id)?.condition ?? IF_CONDITION_PRESETS[0].condition;
 
-    rawCandidates.push([
-      {
+    // 手札のカードに合わせた実戦的な条件＆分岐ペアを構築
+    const pairs: Array<{ cond: Condition; thenCard: CardInstance; elseCard: CardInstance }> = [];
+    const fallbackCard =
+      sortedActions.find(
+        (c) =>
+          c.kind === 'ATTACK' ||
+          c.kind === 'COMBO' ||
+          c.kind === 'SHIELD_BASH' ||
+          c.kind === 'HOLY_NOVA' ||
+          c.kind === 'BLOCK' ||
+          c.kind === 'HEAL'
+      ) ?? sortedActions[sortedActions.length - 1];
+
+    const brkCard = sortedActions.find((c) => c.kind === 'BLOCK_BREAK' || c.kind === 'BLOCK_STEAL');
+    if (brkCard && brkCard.cardId !== fallbackCard.cardId) {
+      pairs.push({ cond: presetById('opp_has_block'), thenCard: brkCard, elseCard: fallbackCard });
+    }
+    const exeCard = sortedActions.find((c) => c.kind === 'EXECUTE');
+    if (exeCard && exeCard.cardId !== fallbackCard.cardId) {
+      pairs.push({ cond: presetById('opp_hp_50p'), thenCard: exeCard, elseCard: fallbackCard });
+    }
+    const bombCard = sortedActions.find((c) => c.kind === 'EXCESS_BOMB');
+    const healAlt = sortedActions.find((c) => c.kind === 'HEAL' || c.kind === 'REGENERATE') ?? fallbackCard;
+    if (bombCard && bombCard.cardId !== healAlt.cardId) {
+      pairs.push({ cond: presetById('self_excess_200'), thenCard: bombCard, elseCard: healAlt });
+    }
+    const bashOrVit = sortedActions.find(
+      (c) => c.kind === 'SHIELD_BASH' || c.kind === 'BLOCK_VITALITY' || c.kind === 'AEGIS_CONVERT'
+    );
+    const blkAlt = sortedActions.find((c) => c.kind === 'FORTIFY' || c.kind === 'BLOCK') ?? fallbackCard;
+    if (bashOrVit && bashOrVit.cardId !== blkAlt.cardId) {
+      pairs.push({ cond: presetById('self_block_200'), thenCard: bashOrVit, elseCard: blkAlt });
+    }
+    const defOrHeal = sortedActions.find(
+      (c) => c.kind === 'HEAL' || c.kind === 'SANCTUARY' || c.kind === 'IMMORTAL' || c.kind === 'BLOCK'
+    );
+    if (defOrHeal && defOrHeal.cardId !== fallbackCard.cardId) {
+      pairs.push({ cond: presetById('self_hp_behind'), thenCard: defOrHeal, elseCard: fallbackCard });
+    }
+
+    if (pairs.length === 0) {
+      pairs.push({
+        cond: pickBestPresetCondition(state, selfId),
+        thenCard: sortedActions[0],
+        elseCard: sortedActions[sortedActions.length - 1],
+      });
+    }
+
+    for (const pr of pairs.slice(0, 3)) {
+      const thenNode = makeActionFromCard(pr.thenCard, state, selfId)!;
+      const elseNode = makeActionFromCard(pr.elseCard, state, selfId)!;
+      const ifNode: ProgramNode = {
         id: nextAiId(),
         cardId: ifCard.cardId,
         kind: 'IF',
-        condition: cond,
-        thenBranch: [firstAct],
+        condition: pr.cond,
+        thenBranch: [thenNode],
         hasElse: true,
-        elseBranch: [lastAct],
-      },
-    ]);
+        elseBranch: [elseNode],
+      };
+
+      // 4ブロック構成：ステップ1で1手動き、その結果（相手の防御や被弾）を見てステップ2でIF分岐！
+      if (maxBlocks >= 4 && sortedActions.length >= 3) {
+        const leadCard = sortedActions.find(
+          (c) => c.cardId !== pr.thenCard.cardId && c.cardId !== pr.elseCard.cardId
+        );
+        if (leadCard) {
+          const leadNode = makeActionFromCard(leadCard, state, selfId);
+          if (leadNode) {
+            rawCandidates.push([leadNode, ifNode]);
+          }
+        }
+      }
+
+      rawCandidates.push([ifNode]);
+    }
   }
 
   const seen = new Set<string>();
@@ -515,13 +579,25 @@ export function buildWeightedRandomDeck(
 
     let chosenKind: SyntaxKind;
     if (Math.random() < explorationRate) {
-      chosenKind = available[Math.floor(Math.random() * available.length)].kind;
+      const slotWeights = available.map((m) => Math.max(1, m.maxInDeck - (deck[m.kind] ?? 0)));
+      const slotSum = slotWeights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * slotSum;
+      chosenKind = available[available.length - 1].kind;
+      for (let i = 0; i < available.length; i++) {
+        r -= slotWeights[i];
+        if (r <= 0) {
+          chosenKind = available[i].kind;
+          break;
+        }
+      }
     } else {
       const weights = available.map((m) => {
         const baseW = Math.max(0.03, syntaxWeights[m.kind] ?? 1.0);
         const already = deck[m.kind] ?? 0;
+        const remainingSlots = Math.max(1, m.maxInDeck - already);
         const synergy = calcSynergyMultiplier(m.kind, deck);
-        return (baseW * synergy) / (1 + already * 0.15);
+        // 残り枠数(remainingSlots)を掛けることで、上限1枚カードと上限4枚カードの枠採用率(slotFillRate)の初期期待値を完全に公平化する
+        return (baseW * synergy * remainingSlots) / (1 + already * 0.12);
       });
       const sum = weights.reduce((a, b) => a + b, 0);
       let r = Math.random() * sum;

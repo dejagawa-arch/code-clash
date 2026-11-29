@@ -2,7 +2,6 @@ import {
   AEGIS_CONVERT_DMG_RATIO,
   AEGIS_CONVERT_HP_RATIO,
   AEGIS_CONVERT_MAX_SHIELD,
-  AEGIS_CONVERT_PRE_BLOCK,
   ATTACK_FLAT_BONUS,
   BLOCK_BREAK_SHIELD_SHRED,
   BLOCK_DAMAGE_MULTIPLIER,
@@ -36,8 +35,8 @@ import {
   REFLECT_RATIO,
   REGEN_AMOUNT,
   resolveRules,
+  SANCTUARY_CLEANSE_BONUS_HEAL,
   SANCTUARY_HEAL,
-  SANCTUARY_REGEN,
   SHIELD_BASH_BASE_RATIO,
   SHIELD_BASH_MAX_SHIELD_BONUS,
   SHIELD_BASH_SHIELD_RATIO,
@@ -526,16 +525,15 @@ export function simulateTurn(
           message: `[${pid}] DISPEL 発動 → 基礎値低下を+${DISPEL_STAT_RECOVER}回復し、呪い・回復封印を1段階浄化！`,
         });
       } else if (act.kind === 'SANCTUARY') {
-        me.regenPerTurn += SANCTUARY_REGEN;
-        const { healed, wardShield } = applyPlayerHeal(me, SANCTUARY_HEAL, true);
+        const baseHeal =
+          SANCTUARY_HEAL + (sanctuaryCleansed[pid] ? SANCTUARY_CLEANSE_BONUS_HEAL : 0);
+        const { healed, wardShield } = applyPlayerHeal(me, baseHeal, true);
         events.push({
           playerId: pid,
           kind: 'HEAL',
           message: `[${pid}] SANCTUARY 展開 → ${
-            sanctuaryCleansed[pid] ? '呪詛・回復封印を全解除し、' : ''
-          }HP +${healed} 回復 ＆ 毎T継続回復 +${SANCTUARY_REGEN}${
-            wardShield > 0 ? ` ＆ 結晶Block +${wardShield}` : ''
-          }！`,
+            sanctuaryCleansed[pid] ? '呪詛・回復封印を全解除（浄化ボーナス発動！）し、' : ''
+          }HP +${healed} 回復${wardShield > 0 ? ` ＆ 結晶Block +${wardShield}` : ''}！`,
         });
       } else if (act.kind === 'OVERHEAL_WARD') {
         const cleansed = me.healBlockTurns > 0;
@@ -971,7 +969,6 @@ export function simulateTurn(
         );
         rawPower = Math.floor(me.baseBlock * SHIELD_BASH_BASE_RATIO) + shieldPart + b;
       } else if (act.kind === 'AEGIS_CONVERT') {
-        me.shield += AEGIS_CONVERT_PRE_BLOCK;
         const consumed = Math.min(AEGIS_CONVERT_MAX_SHIELD, me.shield);
         me.shield -= consumed;
         const hpConverted = Math.floor(consumed * AEGIS_CONVERT_HP_RATIO);
@@ -980,7 +977,10 @@ export function simulateTurn(
         events.push({
           playerId: pid,
           kind: 'HEAL',
-          message: `[${pid}] AEGIS_CONVERT 発動 → Block(+${AEGIS_CONVERT_PRE_BLOCK}含む計${consumed})を生命還元し HP +${hpConverted}（現在HP ${me.hp}）！`,
+          message:
+            consumed > 0
+              ? `[${pid}] AEGIS_CONVERT 発動 → Block ${consumed} を消費し HP +${hpConverted}（現在HP ${me.hp}）！`
+              : `[${pid}] AEGIS_CONVERT 不発（消費できるBlockがありません）`,
         });
       } else if (act.kind === 'HOLY_NOVA') {
         const b = consumeAttackBuffForTurn();

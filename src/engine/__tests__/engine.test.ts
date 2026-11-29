@@ -232,14 +232,14 @@ describe('CODE CLASH Engine v2.0 Specifications', () => {
     expect(state.players.P1.shield).toBe(300); // SHIELD_BASH で消費されていない！
     expect(state.players.P2.hp).toBe(1000 - 120 - 310); // 棘120 + SHIELD_BASH 310 = 570
 
-    // Turn 2: AEGIS_CONVERT → Block (+60 + 300 = 360) を全消費して HP +360 (1360) ＆ 180ダメージ！
+    // Turn 2: AEGIS_CONVERT → Block 300 を全消費して HP +225 (1225) ＆ 120ダメージ！
     const t2 = simulateTurn(state, {
       P1: [{ id: 'ac', kind: 'AEGIS_CONVERT' }],
       P2: [],
     });
     expect(t2.stateAfterTurn.players.P1.shield).toBe(0);
-    expect(t2.stateAfterTurn.players.P1.hp).toBe(1360);
-    expect(t2.stateAfterTurn.players.P2.hp).toBe(570 - 180);
+    expect(t2.stateAfterTurn.players.P1.hp).toBe(1225);
+    expect(t2.stateAfterTurn.players.P2.hp).toBe(570 - 120);
   });
 
   it('ヒール軸新構文（OVERHEAL_WARD / VITAL_SACRIFICE / HOLY_NOVA / SANCTUARY）と超過HP・封印IF条件が動作すること', () => {
@@ -248,9 +248,9 @@ describe('CODE CLASH Engine v2.0 Specifications', () => {
     state.players.P1.curseStacks = 2;
     state.players.P1.healBlockTurns = 2;
 
-    // Step 1: IF(自分回復封印T > 0) → SANCTUARY（呪詛・回復封印全解除＋HP+80=930＋再生40）
+    // Step 1: IF(自分回復封印T > 0) → SANCTUARY（呪詛・回復封印全解除＋浄化ボーナス発動でHP+170=1020）
     // Step 2: OVERHEAL_WARD（以降の実回復50%をBlock同時生成）
-    // Step 3: VITAL_SACRIFICE（最大HP 1000→800、回復強化+25%、HP floor(90*1.25)=+112 → HP 1042 / 800、結晶Block +56）
+    // Step 3: VITAL_SACRIFICE（最大HP 1000→800、回復強化+25%、HP floor(90*1.25)=+112 → HP 1132 / 800、結晶Block +56）
     const t1 = simulateTurn(state, {
       P1: [
         {
@@ -275,11 +275,12 @@ describe('CODE CLASH Engine v2.0 Specifications', () => {
     expect(state.players.P1.curseStacks).toBe(0);
     expect(state.players.P1.healBlockTurns).toBe(0);
     expect(state.players.P1.maxHp).toBe(800);
-    expect(state.players.P1.totalHealed).toBe(242);
-    expect(state.players.P1.hp).toBe(1092);
-    expect(state.players.P1.shield).toBe(81);
+    // Step1回復170 + Step3回復112 = 累計回復282、HP 850+282=1132
+    expect(state.players.P1.totalHealed).toBe(282);
+    expect(state.players.P1.hp).toBe(1132);
+    expect(state.players.P1.shield).toBe(56);
 
-    // Turn 2: IF(自分超過HP >= 200) → HOLY_NOVA 発動（回復 floor(40*1.25)=50 → 累計292、威力 40 + floor(292*0.32)=40+93=133）
+    // Turn 2: IF(自分超過HP >= 200) → HOLY_NOVA 発動（回復 floor(40*1.25)=50 → 累計332、威力 40 + floor(332*0.32)=40+106=146）
     const t2 = simulateTurn(state, {
       P1: [
         {
@@ -297,6 +298,6 @@ describe('CODE CLASH Engine v2.0 Specifications', () => {
       ],
       P2: [],
     });
-    expect(t2.stateAfterTurn.players.P2.hp).toBe(1000 - 133);
+    expect(t2.stateAfterTurn.players.P2.hp).toBe(1000 - 146);
   });
 });
