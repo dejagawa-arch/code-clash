@@ -76,7 +76,7 @@ export const SYNTAX_CATALOG: readonly SyntaxMeta[] = [
 
   // 攻撃・ダメージ応用系
   { kind: 'BLOCK_BREAK', label: 'BLOCK_BREAK（貫通＆シールド削り）', shortLabel: 'BLOCK_BREAK', category: 'OFFENSE', maxInDeck: 2, description: '相手のBlockを最大150削り、さらにシールド無視でATK分の直接HPダメージを与える。' },
-  { kind: 'COMBO', label: 'COMBO（連撃成長攻撃）', shortLabel: 'COMBO', category: 'OFFENSE', maxInDeck: 2, description: '累計連撃数×25をATKに加算して攻撃（Block等でHPダメ0に防がれると連撃数-1）。' },
+  { kind: 'COMBO', label: 'COMBO（連撃成長攻撃）', shortLabel: 'COMBO', category: 'OFFENSE', maxInDeck: 2, description: '累計連撃数×25をATKに加算して攻撃（Blockで防がれても攻撃ごとに連撃数+1される）。' },
   { kind: 'EXECUTE', label: 'EXECUTE（処刑の一撃）', shortLabel: 'EXECUTE', category: 'OFFENSE', maxInDeck: 2, description: '相手HPが最大HPの50%以下のとき威力が2倍になる攻撃。' },
   { kind: 'SIPHON', label: 'SIPHON（吸血攻撃）', shortLabel: 'SIPHON', category: 'OFFENSE', maxInDeck: 2, description: '攻撃で与えた実HPダメージの50%分、自分のHPを回復（超過維持）する。' },
   { kind: 'OVERLOAD', label: 'OVERLOAD（過負荷強撃）', shortLabel: 'OVERLOAD', category: 'OFFENSE', maxInDeck: 2, description: '自分のHPを80消費する代わりに、ATK×1.8倍の大ダメージを与える。' },

@@ -127,6 +127,7 @@ export function evaluateMatchState(
     me.totalHealed * 0.22 +
     me.blockGenPerTurn * remainingTurns * 1.35 +
     me.thornsPercent * remainingTurns * 1.3 +
+    me.attackCount * remainingTurns * 14 +
     me.reflectCharges * 110 +
     me.regenPerTurn * remainingTurns * 1.5 +
     me.skipCharges * -120 +
@@ -144,6 +145,7 @@ export function evaluateMatchState(
     opp.totalHealed * 0.22 +
     opp.blockGenPerTurn * remainingTurns * 1.35 +
     opp.thornsPercent * remainingTurns * 1.3 +
+    opp.attackCount * remainingTurns * 14 +
     opp.reflectCharges * 110 +
     opp.regenPerTurn * remainingTurns * 1.5 +
     opp.skipCharges * -120 +

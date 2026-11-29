@@ -180,6 +180,7 @@ const PlayerStatusPanel: React.FC<{
         {state.totalHealed > 0 && <span className="buff-chip">累計回復量 {state.totalHealed}</span>}
         {state.blockGenPerTurn > 0 && <span className="buff-chip">毎T自動Block +{state.blockGenPerTurn}</span>}
         {state.thornsPercent > 0 && <span className="buff-chip">棘カウンター {state.thornsPercent}%</span>}
+        {state.attackCount > 0 && <span className="buff-chip">連撃カウント ×{state.attackCount}</span>}
         {state.reflectCharges > 0 && <span className="buff-chip">反射バリア ×{state.reflectCharges}</span>}
         {state.regenPerTurn > 0 && <span className="buff-chip">毎ターン回復 +{state.regenPerTurn}</span>}
         {state.immortalThisTurn && <span className="buff-chip">不死身 (HP1耐え)</span>}

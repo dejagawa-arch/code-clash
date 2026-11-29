@@ -300,4 +300,22 @@ describe('CODE CLASH Engine v2.0 Specifications', () => {
     });
     expect(t2.stateAfterTurn.players.P2.hp).toBe(1000 - 146);
   });
+
+  it('COMBOが相手のBlockに防がれて実HPダメージ0でも連撃カウントが増加して威力が成長すること', () => {
+    let state = clearZonesForDirectTest(createInitialMatchState());
+    state.players.P2.shield = 500; // 高Block状態
+
+    // P1が FOR { COMBO } を実行：
+    // 1発目: 100ダメ（すべてBlock吸収） → 連撃カウント 1
+    // 2発目: 125ダメ（すべてBlock吸収） → 連撃カウント 2
+    // 3発目: 150ダメ（すべてBlock吸収） → 連撃カウント 3（合計 375 Block削り → 残Block 125）
+    const res = simulateTurn(state, {
+      P1: [{ id: 'f1', kind: 'FOR', body: [{ id: 'c1', kind: 'COMBO' }] }],
+      P2: [],
+    });
+
+    expect(res.stateAfterTurn.players.P2.hp).toBe(1000); // 実HPダメ0だったにもかかわらず
+    expect(res.stateAfterTurn.players.P1.attackCount).toBe(3); // 連撃カウントはしっかり3まで増加！
+    expect(res.stateAfterTurn.players.P2.shield).toBe(500 - (100 + 125 + 150));
+  });
 });

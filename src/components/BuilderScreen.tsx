@@ -361,6 +361,7 @@ const MiniBuffBadges: React.FC<{ state: PlayerBattleState }> = ({ state }) => {
   if (state.totalHealed > 0) items.push(`累計回復${state.totalHealed}`);
   if (state.blockGenPerTurn > 0) items.push(`毎T自動BLK+${state.blockGenPerTurn}`);
   if (state.thornsPercent > 0) items.push(`棘${state.thornsPercent}%`);
+  if (state.attackCount > 0) items.push(`連撃×${state.attackCount}`);
   if (state.reflectCharges > 0) items.push(`反射×${state.reflectCharges}`);
   if (state.regenPerTurn > 0) items.push(`再生+${state.regenPerTurn}`);
   if (state.curseStacks > 0) items.push(`呪い×${state.curseStacks}`);

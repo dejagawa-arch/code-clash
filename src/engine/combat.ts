@@ -1068,11 +1068,9 @@ export function simulateTurn(
 
       hpDamageTo[st.defenderId] += hpDmg;
 
-      // 連撃カウント更新：実HPダメージが通れば+1、Block等で0に完封されたら連撃が途切れ-1！
-      if (hpDmg > 0) {
+      // 連撃カウント更新：Blockで防がれて実HPダメージが0でも、攻撃が発動していれば連撃+1！
+      if (st.rawPower > 0) {
         attacker.attackCount += 1;
-      } else {
-        attacker.attackCount = Math.max(0, attacker.attackCount - 1);
       }
 
       if (st.lifestealRatio > 0 && hpDmg > 0) {
