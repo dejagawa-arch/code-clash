@@ -14,9 +14,8 @@ interface AiLabScreenProps {
 }
 
 const STORAGE_KEY = 'code_clash_ai_lab_saved_v2_1';
-const MAX_SAFE_MATCHES = 10000;
-const MAX_SAFE_SECONDS = 60;
-const PRESET_COUNTS = [100, 300, 500, 1000, 3000, 5000, 10000];
+const MAX_SAFE_MATCHES = 100000;
+const PRESET_COUNTS = [100, 300, 500, 1000, 3000, 5000, 10000, 30000];
 
 const CATEGORY_FILTER: ReadonlyArray<{ key: 'ALL' | SyntaxCategory; label: string }> = [
   { key: 'ALL', label: `全${SYNTAX_CATALOG.length}構文` },
@@ -163,10 +162,7 @@ export const AiLabScreen: React.FC<AiLabScreenProps> = ({ onBack }) => {
     setMatchCount(sanitizedCount);
     abortRef.current = false;
     setRunning(true);
-    setProgress({ completedMatches: 0, totalMatches: sanitizedCount, percent: 0 });
-
-    const startTime = performance.now();
-    let timedOut = false;
+    setProgress({ completedMatches: 0, totalMatches: sanitizedCount, percent: 0, elapsedMs: 0 });
 
     const res = await runBalanceSimulationAsync(
       {
@@ -176,20 +172,13 @@ export const AiLabScreen: React.FC<AiLabScreenProps> = ({ onBack }) => {
         rules,
       },
       (p) => setProgress(p),
-      () => {
-        if (abortRef.current) return true;
-        if (performance.now() - startTime > MAX_SAFE_SECONDS * 1000) {
-          timedOut = true;
-          return true;
-        }
-        return false;
-      }
+      () => abortRef.current
     );
 
     setRunning(false);
-    if (timedOut) {
+    if (abortRef.current && res) {
       setLimitNotice(
-        `実行時間の安全上限（${MAX_SAFE_SECONDS}秒）を超えたため自動停止しました。試合数または思考深さを下げて再実行してください。`
+        `手動停止されたため、完了した ${res.totalMatches.toLocaleString()} 試合分のデータで集計しました。`
       );
     }
     if (res) {
@@ -386,7 +375,18 @@ export const AiLabScreen: React.FC<AiLabScreenProps> = ({ onBack }) => {
               <div className="lab-progress-info">
                 <strong>
                   AI対戦を実行中… {progress?.completedMatches.toLocaleString()} /{' '}
-                  {progress?.totalMatches.toLocaleString()} 試合（{progress?.percent}%）
+                  {progress?.totalMatches.toLocaleString()} 試合（{progress?.percent}%
+                  {progress?.elapsedMs && progress.completedMatches > 0
+                    ? ` ・ 経過 ${(progress.elapsedMs / 1000).toFixed(1)}秒 / 残り約 ${Math.max(
+                        0,
+                        Math.round(
+                          ((progress.elapsedMs / progress.completedMatches) *
+                            (progress.totalMatches - progress.completedMatches)) /
+                            1000
+                        )
+                      )}秒`
+                    : ''}
+                  ）
                 </strong>
                 <button
                   type="button"
@@ -395,7 +395,7 @@ export const AiLabScreen: React.FC<AiLabScreenProps> = ({ onBack }) => {
                     abortRef.current = true;
                   }}
                 >
-                  中断する
+                  途中結果で集計して停止
                 </button>
               </div>
               <div className="hp-bar-track">

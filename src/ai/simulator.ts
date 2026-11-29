@@ -62,6 +62,7 @@ export interface SimulationProgress {
   completedMatches: number;
   totalMatches: number;
   percent: number;
+  elapsedMs?: number;
 }
 
 export interface BalanceReport {
@@ -331,8 +332,10 @@ class SimulationAggregator {
     }
   }
 
-  public finalizeReport(elapsedMs: number): BalanceReport {
-    const totalPlayerMatches = this.totalMatches * 2;
+  public finalizeReport(elapsedMs: number, actualCompletedMatches?: number): BalanceReport {
+    const effectiveMatches = Math.max(1, actualCompletedMatches ?? this.totalMatches);
+    this.totalMatches = effectiveMatches;
+    const totalPlayerMatches = effectiveMatches * 2;
     const lateDenom = this.latePlayerMatches > 0 ? this.latePlayerMatches : totalPlayerMatches;
 
     const syntaxStats: SyntaxStatRow[] = SYNTAX_CATALOG.map((meta) => {
@@ -440,10 +443,13 @@ export async function runBalanceSimulationAsync(
 
   let completed = 0;
   while (completed < count) {
-    if (shouldAbort?.()) return null;
+    if (shouldAbort?.()) {
+      return completed > 0 ? agg.finalizeReport(performance.now() - start, completed) : null;
+    }
 
     const sliceStart = performance.now();
-    while (completed < count && performance.now() - sliceStart < 18) {
+    while (completed < count && performance.now() - sliceStart < 32) {
+      if (shouldAbort?.()) break;
       agg.runSingleMatch(completed);
       completed += 1;
     }
@@ -452,10 +458,11 @@ export async function runBalanceSimulationAsync(
       completedMatches: completed,
       totalMatches: count,
       percent: Math.round((completed / count) * 100),
+      elapsedMs: performance.now() - start,
     });
 
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
 
-  return agg.finalizeReport(performance.now() - start);
+  return agg.finalizeReport(performance.now() - start, completed);
 }
